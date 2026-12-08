@@ -1,0 +1,202 @@
+// پارسی مارکت — سرور بدون هیچ وابستگی
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+const { pipeline, Transform } = require('stream');
+
+const PORT = process.env.PORT || 3000;
+const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
+const FILES = path.join(DATA, 'files');
+const MAX_FILE = (Number(process.env.MAX_MB) || 95) * 1024 * 1024;
+const ADMIN = 'sajad';
+const WEEK = 7 * 864e5;
+fs.mkdirSync(FILES, { recursive: true });
+
+const DB = path.join(DATA, 'db.json');
+// اگر فایل خراب باشد سرور بالا نمی‌آید تا داده‌ها بازنویسی نشوند
+const db = fs.existsSync(DB) ? JSON.parse(fs.readFileSync(DB, 'utf8')) : { users: {}, sessions: {}, apps: {} };
+const save = () => { fs.writeFileSync(DB + '.tmp', JSON.stringify(db)); fs.renameSync(DB + '.tmp', DB); };
+
+const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+const hash = (pass, salt) => new Promise((ok, no) => crypto.scrypt(pass, salt, 64, (e, k) => e ? no(e) : ok(k.toString('hex'))));
+async function setUser(name, pass) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  db.users[name] = { salt, hash: await hash(pass, salt) };
+}
+
+const send = (res, code, obj, headers = {}) => {
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers });
+  res.end(JSON.stringify(obj));
+};
+const fail = (code, msg) => { throw Object.assign(new Error(msg), { code, public: true }); };
+
+function body(req) {
+  return new Promise((ok, no) => {
+    let size = 0; const parts = [];
+    req.on('data', c => { size += c.length; if (size > 300000) req.destroy(); else parts.push(c); });
+    req.on('end', () => { try { ok(JSON.parse(Buffer.concat(parts).toString() || '{}') || {}); } catch { no(Object.assign(new Error('درخواست نامعتبر است'), { code: 400, public: true })); } });
+    req.on('error', no);
+  });
+}
+const text = (v, max, label) => {
+  const s = String(v ?? '').trim();
+  if (!s || s.length > max) fail(400, `${label} را درست وارد کن (حداکثر ${max} حرف)`);
+  return s;
+};
+
+const token = req => /(?:^|;\s*)pm=([a-f0-9]{64})/.exec(req.headers.cookie || '')?.[1];
+function whoami(req) {
+  const t = token(req); if (!t) return null;
+  const s = db.sessions[sha(t)];
+  return s && s.exp > Date.now() ? s.user : null;
+}
+const cookie = (req, value, age) =>
+  `pm=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}` + (req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '');
+function login(req, res, user) {
+  const t = crypto.randomBytes(32).toString('hex');
+  for (const [k, s] of Object.entries(db.sessions)) if (s.exp < Date.now()) delete db.sessions[k];
+  db.sessions[sha(t)] = { user, exp: Date.now() + 4 * WEEK }; save();
+  send(res, 200, { user, admin: user === ADMIN }, { 'Set-Cookie': cookie(req, t, 4 * WEEK / 1000) });
+}
+
+const tries = new Map(); // محدودیت حدس زدن رمز
+function limit(req, user) {
+  const key = (req.headers['cf-connecting-ip'] || req.socket.remoteAddress) + '|' + user;
+  const now = Date.now(), list = (tries.get(key) || []).filter(t => now - t < 600000);
+  if (list.length >= 10) fail(429, 'تلاش زیاد بود. ده دقیقه دیگر امتحان کن');
+  list.push(now); tries.set(key, list);
+}
+
+const view = a => ({
+  id: a.id, name: a.name, type: a.type, cat: a.cat, desc: a.desc, icon: a.icon, owner: a.owner,
+  status: a.status, size: a.size, ext: a.ext, downloads: a.downloads, reviews: a.reviews
+});
+const remove = id => { fs.rm(path.join(FILES, id), { force: true }, () => {}); delete db.apps[id]; save(); };
+
+function upload(req, res, app) {
+  const ext = new URL(req.url, 'http://x').searchParams.get('ext');
+  if (!['apk', 'zip'].includes(ext)) fail(400, 'فقط فایل apk یا zip قبول است');
+  if (Number(req.headers['content-length']) > MAX_FILE) fail(413, 'حجم فایل بیشتر از حد مجاز است');
+  const tmp = path.join(FILES, app.id + '.' + crypto.randomBytes(4).toString('hex') + '.tmp');
+  let size = 0, head = Buffer.alloc(0);
+  const check = new Transform({
+    transform(c, _, cb) {
+      size += c.length;
+      if (head.length < 2) head = Buffer.concat([head, c.subarray(0, 2)]);
+      cb(size > MAX_FILE ? new Error('big') : null, c);
+    }
+  });
+  pipeline(req, check, fs.createWriteStream(tmp), err => {
+    const bad = err || head.subarray(0, 2).toString() !== 'PK' || !db.apps[app.id] || app.status !== 'uploading';
+    if (bad) { fs.rm(tmp, { force: true }, () => {}); if (!res.destroyed) send(res, 400, { error: 'فایل سالم دریافت نشد' }); return; }
+    fs.renameSync(tmp, path.join(FILES, app.id));
+    Object.assign(app, { ext, size, status: 'pending' }); save();
+    send(res, 200, view(app));
+  });
+}
+
+async function api(req, res, url) {
+  const me = whoami(req), isAdmin = me === ADMIN, m = req.method;
+  const [, , res1, id, action] = url.pathname.split('/');
+  const need = () => me || fail(401, 'اول وارد حساب شو');
+
+  if (res1 === 'me' && m === 'GET') return send(res, 200, { user: me, admin: isAdmin, maxMb: MAX_FILE / 1048576 });
+
+  if ((res1 === 'register' || res1 === 'login') && m === 'POST') {
+    const b = await body(req);
+    const user = String(b.user || '').trim().toLowerCase(), pass = String(b.pass || '');
+    if (!/^[a-z0-9_]{3,20}$/.test(user)) fail(400, 'نام کاربری: ۳ تا ۲۰ حرف انگلیسی، عدد یا _');
+    limit(req, user);
+    if (res1 === 'register') {
+      if (pass.length < 8 || pass.length > 100) fail(400, 'رمز باید حداقل ۸ حرف باشد');
+      if (user === ADMIN || Object.hasOwn(db.users, user)) fail(409, 'این نام کاربری قبلاً گرفته شده');
+      await setUser(user, pass);
+    } else {
+      const u = Object.hasOwn(db.users, user) && db.users[user];
+      if (!u || await hash(pass.slice(0, 100), u.salt) !== u.hash) fail(401, 'نام کاربری یا رمز اشتباه است');
+    }
+    return login(req, res, user);
+  }
+  if (res1 === 'logout' && m === 'POST') {
+    if (token(req)) { delete db.sessions[sha(token(req))]; save(); }
+    return send(res, 200, {}, { 'Set-Cookie': cookie(req, '', 0) });
+  }
+  if (res1 !== 'apps') fail(404, 'پیدا نشد');
+
+  if (!id) {
+    if (m === 'GET') return send(res, 200, Object.values(db.apps)
+      .filter(a => a.status === 'approved' || isAdmin || a.owner === me).map(view));
+    if (m === 'POST') {
+      need();
+      if (Object.values(db.apps).filter(a => a.owner === me && a.status !== 'approved').length >= 5)
+        fail(429, 'پنج برنامه تأییدنشده داری. اول یکی را حذف کن');
+      const b = await body(req);
+      const icon = String(b.icon || '');
+      if (icon && !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]{1,200000}$/.test(icon)) fail(400, 'آیکون نامعتبر است');
+      const app = {
+        id: crypto.randomBytes(8).toString('hex'), owner: me, status: 'uploading', icon,
+        name: text(b.name, 30, 'نام'), cat: text(b.cat, 20, 'دسته'), desc: text(b.desc, 1000, 'توضیحات'),
+        type: b.type === 'app' ? 'app' : 'game', size: 0, downloads: 0, reviews: []
+      };
+      db.apps[app.id] = app; save();
+      return send(res, 200, view(app));
+    }
+  }
+
+  const app = Object.hasOwn(db.apps, id) ? db.apps[id] : null;
+  const mine = app && (isAdmin || app.owner === me);
+  if (!app || (app.status !== 'approved' && !mine)) fail(404, 'برنامه پیدا نشد');
+
+  if (action === 'file' && m === 'PUT') {
+    if (app.owner !== me || app.status !== 'uploading') fail(403, 'اجازه نداری');
+    return upload(req, res, app);
+  }
+  if (action === 'download' && m === 'GET') {
+    if (!app.ext) fail(404, 'فایلی ندارد');
+    if (app.status === 'approved') { app.downloads++; save(); }
+    res.writeHead(200, {
+      'Content-Type': app.ext === 'apk' ? 'application/vnd.android.package-archive' : 'application/zip',
+      'Content-Length': app.size, 'X-Content-Type-Options': 'nosniff',
+      'Content-Disposition': `attachment; filename="parsi-${app.id}.${app.ext}"`
+    });
+    return pipeline(fs.createReadStream(path.join(FILES, app.id)), res, () => {});
+  }
+  if (action === 'status' && m === 'POST') {
+    if (!isAdmin) fail(403, 'فقط مدیر');
+    const { status } = await body(req);
+    if (!['approved', 'rejected'].includes(status) || !app.ext) fail(400, 'ممکن نیست');
+    app.status = status; save();
+    return send(res, 200, view(app));
+  }
+  if (action === 'review' && m === 'POST') {
+    need();
+    if (app.status !== 'approved') fail(400, 'هنوز منتشر نشده');
+    const b = await body(req), stars = Number(b.stars);
+    if (![1, 2, 3, 4, 5].includes(stars)) fail(400, 'امتیاز نامعتبر');
+    app.reviews = [{ user: me, stars, text: text(b.text, 300, 'نظر') }, ...app.reviews.filter(r => r.user !== me)];
+    save();
+    return send(res, 200, view(app));
+  }
+  if (!action && m === 'DELETE') {
+    if (!mine) fail(403, 'اجازه نداری');
+    remove(app.id);
+    return send(res, 200, {});
+  }
+  fail(404, 'پیدا نشد');
+}
+
+(async () => {
+  const pass = process.env.ADMIN_PASSWORD;
+  if (pass && pass.length >= 8) { await setUser(ADMIN, pass); save(); }
+  else console.warn('ADMIN_PASSWORD (حداقل ۸ حرف) تنظیم نشده؛ حساب sajad ساخته/به‌روز نشد');
+
+  http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://x');
+    if (url.pathname.startsWith('/api/')) {
+      return api(req, res, url).catch(e => {
+        if (!e.public) console.error(e);
+        if (!res.headersSent) send(res, e.public ? e.code : 500, { error: e.public ? e.message : 'خطای سرور' });
+      });
+    }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'DENY' });
+    fs.createReadStream(path.join(__dirname, 'public', 'index.html')).pipe(res);
+  }).listen(PORT, () => console.log('Parsi Market on http://localhost:' + PORT));
+})();
