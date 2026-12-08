@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>پارسی مارکت</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;900&display=swap">
+<style>
+/* layout: phone-width app shell, sticky search header, scrolling views, fixed bottom tabs */
+:root{--bg:#f3f8f8;--card:#fff;--fg:#10272b;--mute:#5d767a;--line:#dbe8e8;--accent:#00857c;--on:#fff;--soft:#dff2ef;--gold:#e8a317;--font:Vazirmatn,Tahoma,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1719;--card:#122326;--fg:#e6f2f1;--mute:#8eaaad;--line:#1f3a3e;--accent:#2fc4b6;--on:#06201e;--soft:#14393a;--gold:#f5bd45;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1719;--card:#122326;--fg:#e6f2f1;--mute:#8eaaad;--line:#1f3a3e;--accent:#2fc4b6;--on:#06201e;--soft:#14393a;--gold:#f5bd45;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);line-height:1.7;direction:rtl}
+.app{max-width:520px;margin:0 auto;padding-block:0 90px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;padding-block:10px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:20px;margin-bottom:8px}
+.logo{width:32px;height:32px;fill:var(--accent)}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 14px;width:100%}
+button{font:inherit;cursor:pointer;color:inherit;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+h2{font-size:16px;margin:22px 0 10px}
+h3{font-size:14px;margin:0}
+.mute{color:var(--mute);font-size:12px}
+.hero{border-radius:20px;padding:20px;background:var(--accent);color:var(--on);background-image:repeating-conic-gradient(from 22.5deg at 0 50%,#ffffff1f 0 45deg,transparent 0 90deg)}
+.hero b{display:block;font-size:20px;font-weight:900}
+.hero button{margin-top:10px;background:var(--card);color:var(--fg);border-radius:10px;padding:4px 16px;font-weight:700}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:3px 14px;font-size:13px}
+.chip.on{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.row{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;min-width:0}
+.tile{flex:0 0 92px;text-align:right}
+.tile h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;margin-top:6px}
+.ic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:28px;flex:none}
+.tile .ic{width:92px;height:92px;border-radius:24px;font-size:44px}
+.item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item .info{flex:1;min-width:0;text-align:right}
+.btn{background:var(--accent);color:var(--on);border-radius:10px;padding:5px 18px;font-weight:700;font-size:13px;flex:none}
+.btn.alt{background:var(--soft);color:var(--fg)}
+.wide{width:100%;padding:11px;font-size:15px;margin-top:14px}
+.bar{height:6px;border-radius:9px;background:var(--soft);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:14px;background:var(--card);border-radius:14px;padding:10px}
+.stats b{display:block}
+.box{background:var(--card);border-radius:14px;padding:12px;margin-bottom:8px;overflow-wrap:anywhere}
+.star{color:var(--gold)}
+.pick button{font-size:26px;color:var(--gold)}
+form{display:grid;gap:10px}
+nav{position:fixed;bottom:0;inset-inline:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{flex:1;max-width:104px;padding:7px 0;font-size:11px;color:var(--mute);display:grid;justify-items:center}
+nav button span{font-size:20px}
+nav button.on{color:var(--accent);font-weight:700;background:var(--soft)}
+body{margin:0}
+.ic{background:var(--soft);object-fit:cover}
+.tag{font-size:11px;border-radius:99px;padding:1px 10px;background:var(--soft);display:inline-block}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+a.btn{text-decoration:none;display:inline-block;text-align:center}
+a.wide{display:block}
+label{font-size:13px;display:grid;gap:4px}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1l4.4 4.4h6.2v6.2L31 16l-4.4 4.4v6.2h-6.2L16 31l-4.4-4.4H5.4v-6.2L1 16l4.4-4.4V5.4h6.2z"/><path d="M16 9v11m-5-4 5 5 5-5" stroke="var(--on)" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>پارسی مارکت</div>
+<input id="q" type="search" placeholder="جستجوی برنامه و بازی…" aria-label="جستجو">
+</header>
+<main id="view"></main>
+</div>
+<nav id="nav"></nav>
+<script>
+const $=s=>document.querySelector(s);
+const fa=n=>Number(n).toLocaleString('fa-IR',{maximumFractionDigits:1});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let me={user:null,admin:false,maxMb:95},apps=[],tab='home',open=null,page='menu',stars=5,busy=false;
+
+async function api(url,method='GET',data){
+ let r;
+ try{r=await fetch('/api/'+url,{method,headers:data?{'Content-Type':'application/json'}:{},body:data&&JSON.stringify(data)})}
+ catch(e){throw new Error('اتصال به سرور برقرار نشد')}
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(j.error||'خطا');
+ return j;
+}
+async function load(){me=await api('me');apps=await api('apps')}
+function toast(m){
+ const d=document.createElement('div');d.textContent=m;d.setAttribute('role','status');
+ d.style.cssText='position:fixed;bottom:90px;left:16px;right:16px;max-width:420px;margin:auto;background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:12px;text-align:center;z-index:20';
+ document.body.append(d);setTimeout(()=>d.remove(),3000);
+}
+const STATUS={uploading:'آپلود ناقص',pending:'در انتظار تأیید',approved:'تأیید شده',rejected:'رد شده'};
+const icon=a=>a.icon?`<img class="ic" src="${esc(a.icon)}" alt="">`:`<span class="ic">${a.type==='game'?'🎮':'📱'}</span>`;
+const avg=a=>a.reviews.length?a.reviews.reduce((s,r)=>s+r.stars,0)/a.reviews.length:0;
+const mb=a=>fa(a.size/1048576)+' مگابایت';
+const dl=(a,cls,t)=>`<a class="btn ${cls}" href="/api/apps/${a.id}/download" download>${t}</a>`;
+const item=a=>`<div class="item">${icon(a)}<button class="info" data-open="${a.id}"><h3>${esc(a.name)}</h3><div class="mute">${esc(a.cat)} · ${avg(a)?'★ '+fa(avg(a)):'بدون امتیاز'} · ${mb(a)}</div></button>${dl(a,'','دانلود')}</div>`;
+const live=()=>apps.filter(a=>a.status==='approved');
+const empty=t=>`<div class="box" style="margin-top:16px;text-align:center">${t}</div>`;
+
+function detail(a){
+ return `<button class="chip" data-back>→ بازگشت</button>
+ <div class="item">${icon(a)}<div class="info"><h3>${esc(a.name)}</h3><div class="mute">${esc(a.owner)} · ${esc(a.cat)}</div></div></div>
+ <div class="stats"><div><b>${avg(a)?fa(avg(a))+' ★':'—'}</b><span class="mute">امتیاز</span></div><div><b>${fa(a.downloads)}</b><span class="mute">دانلود</span></div><div><b>${mb(a)}</b><span class="mute">حجم</span></div></div>
+ ${a.ext?dl(a,'wide','دانلود فایل '+a.ext):''}
+ <h2>توضیحات</h2><div class="box">${esc(a.desc)}</div>
+ ${a.status!=='approved'?'':`<h2>نظرها</h2>${me.user?`<div class="pick">${[1,2,3,4,5].map(n=>`<button data-star="${n}" aria-label="${n} ستاره">${n<=stars?'★':'☆'}</button>`).join('')}</div><form id="rev"><textarea id="txt" rows="2" maxlength="300" required placeholder="نظرت چیست؟"></textarea><button class="btn">ثبت نظر</button></form>`:'<p class="mute">برای ثبت نظر از تنظیمات وارد حساب شو.</p>'}
+ <div style="margin-top:12px">${a.reviews.map(r=>`<div class="box"><b>${esc(r.user)}</b> <span class="star">${'★'.repeat(r.stars)}</span><div>${esc(r.text)}</div></div>`).join('')}</div>`}`;
+}
+const card=(a,admin)=>`<div class="box"><div class="item">${icon(a)}<button class="info" data-open="${a.id}"><h3>${esc(a.name)}</h3><div class="mute">${esc(a.owner)}${a.ext?' · '+mb(a):''}</div><span class="tag">${STATUS[a.status]}</span></button></div>
+ <div class="actions">${admin&&a.ext?`${a.status!=='approved'?`<button class="btn" data-status="approved" data-id="${a.id}">تأیید</button>`:''}${a.status!=='rejected'?`<button class="btn alt" data-status="rejected" data-id="${a.id}">${a.status==='approved'?'لغو انتشار':'رد کردن'}</button>`:''}${dl(a,'alt','دانلود برای بررسی')}`:''}
+ <button class="btn alt" data-del="${a.id}">حذف</button></div></div>`;
+
+function auth(){
+ return `<h2>ورود / ثبت‌نام</h2><form id="auth">
+ <input id="u" required autocomplete="username" dir="ltr" placeholder="username" aria-label="نام کاربری">
+ <input id="p" type="password" required autocomplete="current-password" dir="ltr" placeholder="password" aria-label="رمز">
+ <button class="btn wide" value="login">ورود</button><button class="btn alt wide" value="register">ساخت حساب جدید</button></form>`;
+}
+function settings(){
+ if(!me.user)return auth();
+ const back='<button class="chip" data-page="menu">→ تنظیمات</button>';
+ if(page==='dev')return back+`<h2>پنل توسعه‌دهنده</h2><form id="pub">
+  <input id="pn" required maxlength="30" placeholder="نام بازی یا برنامه">
+  <select id="pt" aria-label="نوع"><option value="game">بازی</option><option value="app">برنامه</option></select>
+  <input id="pc" required maxlength="20" placeholder="دسته (مثلاً مسابقه‌ای)">
+  <textarea id="pd" rows="3" required maxlength="1000" placeholder="توضیحات"></textarea>
+  <label>آیکون (اختیاری)<input id="pi" type="file" accept="image/*"></label>
+  <label>فایل apk یا zip، حداکثر ${fa(me.maxMb)} مگابایت<input id="pf" type="file" accept=".apk,.zip" required></label>
+  <div class="bar" id="bar" hidden><i style="width:0"></i></div>
+  <button class="btn wide" id="go">ارسال برای تأیید</button></form>
+  <h2>ارسال‌های من</h2>${apps.filter(a=>a.owner===me.user).map(a=>card(a,false)).join('')||'<p class="mute">هنوز چیزی نفرستاده‌ای.</p>'}`;
+ if(page==='admin'&&me.admin){
+  const order={pending:0,approved:1,rejected:2,uploading:3};
+  return back+`<h2>تأیید برنامه‌ها</h2>${[...apps].sort((a,b)=>order[a.status]-order[b.status]).map(a=>card(a,true)).join('')||'<p class="mute">چیزی برای بررسی نیست.</p>'}`;
+ }
+ const n=apps.filter(a=>a.status==='pending').length;
+ return `<h2>تنظیمات</h2><div class="box">وارد شده با <b>${esc(me.user)}</b>${me.admin?' <span class="tag">مدیر</span>':''}</div>
+ <button class="btn alt wide" data-page="dev">🛠️ پنل توسعه‌دهنده</button>
+ ${me.admin?`<button class="btn alt wide" data-page="admin">✅ تأیید برنامه‌ها (${fa(n)} در انتظار)</button>`:''}
+ <button class="btn wide" data-logout>خروج از حساب</button>`;
+}
+function view(){
+ const a=open&&apps.find(x=>x.id===open);
+ if(a)return detail(a);
+ const q=$('#q').value.trim();
+ if(q)return live().filter(a=>(a.name+a.cat+a.owner).includes(q)).map(item).join('')||empty('چیزی پیدا نشد.');
+ if(tab==='set')return settings();
+ const l=live().filter(a=>tab==='home'||a.type===tab);
+ return l.length?`<h2>${{home:'تازه‌ها',game:'بازی‌ها',app:'برنامه‌ها'}[tab]}</h2>`+l.reverse().map(item).join(''):empty('هنوز چیزی منتشر نشده.<br><span class="mute">از تنظیمات، پنل توسعه‌دهنده، اولین بازی را بفرست.</span>');
+}
+function render(){
+ $('#view').innerHTML=view();
+ $('#nav').innerHTML=[['home','🏠','خانه'],['game','🎮','بازی‌ها'],['app','📱','برنامه‌ها'],['set','⚙️','تنظیمات']].map(t=>`<button class="${t[0]===tab?'on':''}" data-tab="${t[0]}"><span>${t[1]}</span>${t[2]}</button>`).join('');
+}
+const go=()=>{render();scrollTo(0,0)};
+async function run(fn){try{await fn()}catch(e){toast(e.message)}}
+
+// آیکون را کوچک می‌کند
+async function shrink(file){
+ if(!file)return '';
+ const img=await createImageBitmap(file).catch(()=>{throw new Error('عکس آیکون خوانده نشد')});
+ const c=document.createElement('canvas');c.width=c.height=160;
+ const s=Math.min(img.width,img.height);
+ c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,160,160);
+ return c.toDataURL('image/png');
+}
+function sendFile(id,file,ext){
+ return new Promise((ok,no)=>{
+  const x=new XMLHttpRequest();x.open('PUT',`/api/apps/${id}/file?ext=${ext}`);
+  x.upload.onprogress=e=>{const i=$('#bar i');if(i)i.style.width=(e.loaded/e.total*100)+'%'};
+  x.onload=()=>{if(x.status===200)return ok();let m='آپلود ناموفق بود';try{m=JSON.parse(x.responseText).error||m}catch(e){}no(new Error(m))};
+  x.onerror=()=>no(new Error('اتصال هنگام آپلود قطع شد'));
+  x.send(file);
+ });
+}
+async function publish(){
+ const file=$('#pf').files[0],ext=file.name.split('.').pop().toLowerCase();
+ if(!['apk','zip'].includes(ext))throw new Error('فقط فایل apk یا zip قبول است');
+ if(file.size>me.maxMb*1048576)throw new Error('حجم فایل زیاد است');
+ busy=true;$('#go').disabled=true;$('#go').textContent='در حال آپلود…';$('#bar').hidden=false;
+ let made;
+ try{
+  made=await api('apps','POST',{name:$('#pn').value,type:$('#pt').value,cat:$('#pc').value,desc:$('#pd').value,icon:await shrink($('#pi').files[0])});
+  await sendFile(made.id,file,ext);
+  await load();busy=false;go();toast('ارسال شد. بعد از تأیید مدیر منتشر می‌شود');
+ }catch(e){
+  if(made)await api('apps/'+made.id,'DELETE').catch(()=>{});
+  const b=$('#go');if(b){b.disabled=false;b.textContent='ارسال برای تأیید';$('#bar').hidden=true}
+  throw e;
+ }finally{busy=false}
+}
+let armed=null;
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.closest('form')&&!b.dataset.star)return;
+ const d=b.dataset;
+ if(busy){e.preventDefault();return toast('صبر کن آپلود تمام شود')}
+ if(d.star){stars=+d.star;document.querySelectorAll('[data-star]').forEach(s=>s.textContent=+s.dataset.star<=stars?'★':'☆');return}
+ run(async()=>{
+  if(d.open){open=d.open;stars=5;go()}
+  else if('back' in d){open=null;go()}
+  else if(d.tab){tab=d.tab;open=null;page='menu';$('#q').value='';await load();go()}
+  else if(d.page){page=d.page;await load();go()}
+  else if(d.status){await api(`apps/${d.id}/status`,'POST',{status:d.status});await load();render()}
+  else if(d.del){
+   if(armed!==d.del){armed=d.del;b.textContent='برای حذف دوباره بزن';return}
+   armed=null;await api('apps/'+d.del,'DELETE');await load();render();
+  }
+  else if('logout' in d){await api('logout','POST');page='menu';await load();go()}
+ });
+});
+document.addEventListener('submit',e=>{
+ e.preventDefault();if(busy)return;
+ const f=e.target.id,action=e.submitter?.value;
+ run(async()=>{
+  if(f==='auth'){await api(action==='register'?'register':'login','POST',{user:$('#u').value,pass:$('#p').value});page='menu';await load();go()}
+  else if(f==='rev'){await api(`apps/${open}/review`,'POST',{stars,text:$('#txt').value});await load();render()}
+  else await publish();
+ });
+});
+$('#q').addEventListener('input',()=>{if(busy)return;open=null;render()});
+render();
+run(async()=>{await load();render()});
+</script>
+</body>
+</html>
